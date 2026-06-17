@@ -1,0 +1,123 @@
+import tkinter as tk
+import math
+import random
+
+def get_citadel_metrics(pwd):
+    if not pwd: return 0, "N/A", 0, 0
+    R = 0
+    if any(c.islower() for c in pwd): R += 26
+    if any(c.isupper() for c in pwd): R += 26
+    if any(c.isdigit() for c in pwd): R += 10
+    if any(not c.isalnum() for c in pwd): R += 33
+    
+    entropy = math.log2(R) * len(pwd) if R > 0 else 0
+    combos = R ** len(pwd)
+    seconds = combos / 1.5e18
+    
+    cost = (entropy * 14200) if entropy > 30 else 0
+    co2 = (entropy * 0.65) if entropy > 30 else 0
+    
+    if seconds > 3e16: time_text = "Universal Stability"
+    elif seconds > 31536000: time_text = f"{int(seconds/31536000)} Centuries"
+    else: time_text = "Critical Risk Factor"
+    
+    return int(entropy), time_text, f"{cost:,.0f}", round(co2, 2)
+
+def animate_all():
+    matrix_canvas.delete("all")
+    chars = ['0','1','X','Y','Z','A','B','#','@','$','&','*','§']
+    for i in range(22):
+        x_pos = i * 42
+        y_pos = random.randint(0, 80) # Slightly shorter waterfall
+        for j in range(random.randint(2, 5)):
+            char = random.choice(chars)
+            color = "white" if j == 0 else "#1a1a2e"
+            matrix_canvas.create_text(x_pos, y_pos + (j*15), text=char, fill=color, font=("Courier New", 9))
+    root.after(150, animate_all)
+
+def draw_neural_wave(entropy):
+    wave_canvas.delete("wave")
+    points = []
+    width = 400
+    amplitude = min(entropy / 2, 35) # Slightly smaller wave height
+    for x in range(0, width, 10):
+        y = 40 + amplitude * math.sin(x * 0.06)
+        points.append(x)
+        points.append(y)
+    
+    color = "#ff4d4d" if entropy < 45 else "#f1c40f" if entropy < 85 else "#2ecc71"
+    wave_canvas.create_line(points, fill=color, smooth=True, width=3, tags="wave")
+
+def sentinel_protocol(event=None):
+    pwd = entry_field.get()
+    if not pwd:
+        status_label.config(text="LINK STANDBY", fg="#0d0d0d")
+        forensic_label.config(text="ENTROPY: 0 BITS | COST: $0 | CO2: 0kg", fg="#1a1a1a")
+        wave_canvas.delete("wave")
+        return
+
+    entropy, time_text, cost, co2 = get_citadel_metrics(pwd)
+    forensic_label.config(text=f"ENTROPY: {entropy} BITS | COST: ${cost} | CO2: {co2}kg", fg="#74b9ff")
+    draw_neural_wave(entropy)
+
+    if entropy < 45:
+        res = ("UNSECURED", "#ff4d4d")
+    elif entropy < 85:
+        res = ("ENCRYPTED", "#f1c40f")
+    else:
+        res = ("CITADEL LEVEL", "#2ecc71")
+
+    status_label.config(text=res[0], fg=res[1])
+
+def toggle_eye():
+    if entry_field.cget('show') == '●':
+        entry_field.config(show='')
+        eye_btn.config(text="🔓", fg="#ffffff")
+    else:
+        entry_field.config(show='●')
+        eye_btn.config(text="👁", fg="#74b9ff")
+
+# --- UI Master Setup ---
+root = tk.Tk()
+root.title("Sovereign Citadel V18.2 - Ghulam Shaker Siddiqui")
+root.geometry("850x850") # Reduced height to fit standard screens
+root.configure(bg="#000000")
+
+# 1. Top Section
+matrix_canvas = tk.Canvas(root, width=850, height=100, bg="#000000", highlightthickness=0)
+matrix_canvas.pack(pady=(5, 0))
+
+tk.Label(root, text="SOVEREIGN CITADEL", font=("Impact", 45), bg="#000000", fg="#ffffff").pack()
+tk.Label(root, text="By Ghulam Shaker Siddiqui", font=("Courier", 12, "bold"), bg="#000000", fg="#74b9ff").pack()
+
+# 2. Middle Section
+wave_canvas = tk.Canvas(root, width=400, height=80, bg="#000000", highlightthickness=0)
+wave_canvas.pack(pady=5)
+
+forensic_label = tk.Label(root, text="ENTROPY: 0 BITS | COST: $0 | CO2: 0kg", font=("Consolas", 9), bg="#000000", fg="#1a1a1a")
+forensic_label.pack(pady=2)
+
+# 3. Input Section (Terminal)
+terminal_frame = tk.Frame(root, bg="#05050a", highlightthickness=1, highlightbackground="#111111")
+terminal_frame.pack(pady=20)
+
+entry_field = tk.Entry(terminal_frame, font=("Courier New", 26, "bold"), show="●", bg="black", 
+                      fg="white", borderwidth=0, insertbackground="#74b9ff", width=15)
+entry_field.pack(side="left", padx=15, pady=10)
+entry_field.bind("<KeyRelease>", sentinel_protocol)
+
+eye_btn = tk.Button(terminal_frame, text="👁", command=toggle_eye, font=("Arial", 18), 
+                   bg="#05050a", fg="#74b9ff", relief="flat", activebackground="black", bd=0)
+eye_btn.pack(side="right", padx=10)
+
+# 4. Result Section
+status_label = tk.Label(root, text="LINK STANDBY", font=("Impact", 70), bg="#000000", fg="#0d0d0d")
+status_label.pack(pady=(10, 0))
+
+# 5. Footer (Fixed at Bottom)
+footer = tk.Label(root, text=f"// KERNEL: G.S.SIDDIQUI_V18.2 // ARCH: QUANTUM_SEC // NODE: HYD_MAIN", 
+         font=("Fixedsys", 9), bg="#000000", fg="#111111")
+footer.pack(side="bottom", pady=20)
+
+animate_all()
+root.mainloop()
